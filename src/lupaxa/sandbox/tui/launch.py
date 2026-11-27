@@ -20,7 +20,5 @@ def run_tui(data_dir: Path) -> None:
     try:
         app_cls = load_app()
     except ImportError as exc:
-        raise UsageError(
-            "The text interface is optional. Install it with: pip install 'lupaxa-sandbox[tui]'"
-        ) from exc
+        raise UsageError("The text interface is optional. Install it with: pip install 'lupaxa-sandbox[tui]'") from exc
     app_cls(data_dir).run()

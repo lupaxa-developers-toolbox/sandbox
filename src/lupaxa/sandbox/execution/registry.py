@@ -5,22 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from lupaxa.sandbox.exceptions import UsageError
-from lupaxa.sandbox.execution.base import (
-    CONTAINER_CAPABILITIES,
-    LOCAL_CAPABILITIES,
-    RESTRICTED_CAPABILITIES,
-)
+from lupaxa.sandbox.execution.base import CONTAINER_CAPABILITIES, LOCAL_CAPABILITIES, RESTRICTED_CAPABILITIES
 from lupaxa.sandbox.execution.container import ContainerBackend, engine_available
 from lupaxa.sandbox.execution.local import LocalBackend
 from lupaxa.sandbox.execution.policy import IsolationRequest, require_supported
 from lupaxa.sandbox.execution.restricted import RestrictedBackend, restricted_available
 
 _THREATS = {
-    "local": (
-        "The local backend runs the command as your user in the staged directory. "
-        "It does not restrict files, network, or processes. "
-        "It is not a way to run untrusted code."
-    ),
+    "local": ("The local backend runs the command as your user in the staged directory. It does not restrict files, network, or processes. It is not a way to run untrusted code."),
     "restricted": (
         "The restricted backend uses sandbox-exec or bubblewrap when a probe succeeds. "
         "It denies writes outside the workspace and can deny network. "
@@ -78,11 +70,7 @@ def open_backend(request: IsolationRequest) -> LocalBackend | RestrictedBackend 
     """Return a backend that can enforce ``request``, or refuse."""
     status = describe(request.backend)
     if not status.available:
-        raise UsageError(
-            f"Backend {request.backend} is not available. "
-            "Sandbox will not fall back to a weaker backend. "
-            f"{status.reason}."
-        )
+        raise UsageError(f"Backend {request.backend} is not available. Sandbox will not fall back to a weaker backend. {status.reason}.")
     require_supported(request, status.capabilities)
     if request.backend == "local":
         return LocalBackend()

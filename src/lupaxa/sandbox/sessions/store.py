@@ -91,10 +91,7 @@ class SessionStore:
         return self.get(name)
 
     def get(self, name: str) -> Session:
-        rows = self.db.query(
-            "SELECT * FROM sessions WHERE name = ? OR id = ?",
-            (name, name),
-        )
+        rows = self.db.query("SELECT * FROM sessions WHERE name = ? OR id = ?", (name, name))
         if not rows:
             raise NotFoundError(f"Session not found: {name}")
         row = rows[0]
@@ -124,27 +121,12 @@ class SessionStore:
         rows = self.db.query("SELECT name FROM sessions ORDER BY name")
         return [self.get(str(row["name"])) for row in rows]
 
-    def save_baseline(
-        self,
-        session: Session,
-        manifest: Manifest,
-        outside: list[str],
-        source_manifest: Manifest | None = None,
-    ) -> None:
+    def save_baseline(self, session: Session, manifest: Manifest, outside: list[str], source_manifest: Manifest | None = None) -> None:
         source_snapshot = source_manifest if source_manifest is not None else manifest
         _write_json(session.root / "baseline.json", manifest.to_dict())
         _write_json(session.root / "source-baseline.json", source_snapshot.to_dict())
         self._update_row(session.id, "ready", None, outside)
-        _write_metadata(
-            session.root,
-            session.id,
-            session.name,
-            "ready",
-            session.source,
-            session.created_at,
-            None,
-            outside,
-        )
+        _write_metadata(session.root, session.id, session.name, "ready", session.source, session.created_at, None, outside)
         self._record_snapshot(session.id, "baseline", "baseline.json")
         self._record_snapshot(session.id, "source-baseline", "source-baseline.json")
 
@@ -158,16 +140,7 @@ class SessionStore:
         if not session.root.is_dir():
             return
         self._update_row(session.id, status, pid)
-        _write_metadata(
-            session.root,
-            session.id,
-            session.name,
-            status,
-            session.source,
-            session.created_at,
-            pid,
-            session.outside_links,
-        )
+        _write_metadata(session.root, session.id, session.name, status, session.source, session.created_at, pid, session.outside_links)
 
     def set_created_at(self, name: str, when: datetime) -> None:
         session = self.get(name)
@@ -175,13 +148,7 @@ class SessionStore:
         with self.db.transaction() as conn:
             conn.execute("UPDATE sessions SET created_at = ? WHERE id = ?", (stamp, session.id))
 
-    def add_execution(
-        self,
-        session: Session,
-        record: ExecutionRecord,
-        changes: ChangeSet,
-        snapshot: Manifest,
-    ) -> None:
+    def add_execution(self, session: Session, record: ExecutionRecord, changes: ChangeSet, snapshot: Manifest) -> None:
         if not session.root.is_dir():
             return
         folder = session.root / "executions" / record.id
@@ -206,9 +173,7 @@ class SessionStore:
             {
                 "incomplete": changes.incomplete,
                 "errors": changes.errors,
-                "changes": [
-                    {"path": change.path, "category": change.category} for change in changes.changes
-                ],
+                "changes": [{"path": change.path, "category": change.category} for change in changes.changes],
             },
         )
         _write_json(session.root / "snapshot.json", snapshot.to_dict())
@@ -220,31 +185,14 @@ class SessionStore:
                     duration_seconds, started_at, ended_at, cwd
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (
-                    record.id,
-                    session.id,
-                    json.dumps(record.command),
-                    record.exit_code,
-                    record.termination_reason,
-                    record.duration_seconds,
-                    record.started_at,
-                    record.ended_at,
-                    record.cwd,
-                ),
+                (record.id, session.id, json.dumps(record.command), record.exit_code, record.termination_reason, record.duration_seconds, record.started_at, record.ended_at, record.cwd),
             )
             conn.execute(
                 """
                 INSERT INTO changesets (id, session_id, execution_id, path, incomplete, created_at)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (
-                    new_id(),
-                    session.id,
-                    record.id,
-                    f"executions/{record.id}/changes.json",
-                    int(changes.incomplete),
-                    record.ended_at,
-                ),
+                (new_id(), session.id, record.id, f"executions/{record.id}/changes.json", int(changes.incomplete), record.ended_at),
             )
         self._record_snapshot(session.id, "latest", "snapshot.json")
 
@@ -291,16 +239,7 @@ class SessionStore:
             conn.execute("DELETE FROM sessions WHERE id = ?", (session.id,))
         shutil.rmtree(session.root, ignore_errors=True)
 
-    def record_export(
-        self,
-        session: Session,
-        *,
-        destination: str,
-        include: list[str],
-        dry_run: bool,
-        outcome: str,
-        detail: list[dict[str, str]],
-    ) -> None:
+    def record_export(self, session: Session, *, destination: str, include: list[str], dry_run: bool, outcome: str, detail: list[dict[str, str]]) -> None:
         with self.db.transaction() as conn:
             conn.execute(
                 """
@@ -308,28 +247,10 @@ class SessionStore:
                     id, session_id, destination, include, dry_run, outcome, detail, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (
-                    new_id(),
-                    session.id,
-                    destination,
-                    json.dumps(include),
-                    int(dry_run),
-                    outcome,
-                    json.dumps(detail),
-                    _now(),
-                ),
+                (new_id(), session.id, destination, json.dumps(include), int(dry_run), outcome, json.dumps(detail), _now()),
             )
 
-    def record_apply(
-        self,
-        session: Session,
-        *,
-        dry_run: bool,
-        outcome: str,
-        selected: list[str],
-        conflicts: list[str],
-        detail: list[dict[str, str]],
-    ) -> None:
+    def record_apply(self, session: Session, *, dry_run: bool, outcome: str, selected: list[str], conflicts: list[str], detail: list[dict[str, str]]) -> None:
         with self.db.transaction() as conn:
             conn.execute(
                 """
@@ -337,36 +258,15 @@ class SessionStore:
                     id, session_id, dry_run, outcome, selected, conflicts, detail, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (
-                    new_id(),
-                    session.id,
-                    int(dry_run),
-                    outcome,
-                    json.dumps(selected),
-                    json.dumps(conflicts),
-                    json.dumps(detail),
-                    _now(),
-                ),
+                (new_id(), session.id, int(dry_run), outcome, json.dumps(selected), json.dumps(conflicts), json.dumps(detail), _now()),
             )
 
-    def _update_row(
-        self,
-        session_id: str,
-        status: str,
-        pid: int | None,
-        outside: list[str] | None = None,
-    ) -> None:
+    def _update_row(self, session_id: str, status: str, pid: int | None, outside: list[str] | None = None) -> None:
         with self.db.transaction() as conn:
             if outside is None:
-                conn.execute(
-                    "UPDATE sessions SET status = ?, pid = ? WHERE id = ?",
-                    (status, pid, session_id),
-                )
+                conn.execute("UPDATE sessions SET status = ?, pid = ? WHERE id = ?", (status, pid, session_id))
             else:
-                conn.execute(
-                    "UPDATE sessions SET status = ?, pid = ?, outside_links = ? WHERE id = ?",
-                    (status, pid, json.dumps(outside), session_id),
-                )
+                conn.execute("UPDATE sessions SET status = ?, pid = ?, outside_links = ? WHERE id = ?", (status, pid, json.dumps(outside), session_id))
 
     def _record_snapshot(self, session_id: str, kind: str, relative: str) -> None:
         with self.db.transaction() as conn:
@@ -414,16 +314,7 @@ class SessionStore:
         return {str(key): str(value) for key, value in payload.items()}
 
 
-def _write_metadata(
-    root: Path,
-    session_id: str,
-    name: str,
-    status: str,
-    source: str,
-    created_at: str,
-    pid: int | None,
-    outside: list[str],
-) -> None:
+def _write_metadata(root: Path, session_id: str, name: str, status: str, source: str, created_at: str, pid: int | None, outside: list[str]) -> None:
     _write_json(
         root / "metadata.json",
         {
@@ -495,10 +386,7 @@ def _check_name(name: str) -> None:
     import re
 
     if re.fullmatch(_NAME, name) is None:
-        raise UsageError(
-            "Session names start with a letter or digit and contain only letters, digits, dots, "
-            "underscores, and hyphens"
-        )
+        raise UsageError("Session names start with a letter or digit and contain only letters, digits, dots, underscores, and hyphens")
 
 
 def _thread_lock(session_id: str) -> threading.Lock:
@@ -577,8 +465,4 @@ def load_saved_changes(root: Path, execution_id: str) -> ChangeSet:
             if isinstance(item, dict):
                 changes.append(Change(str(item.get("category", "")), str(item.get("path", ""))))
     errors = payload.get("errors", [])
-    return ChangeSet(
-        changes=changes,
-        incomplete=bool(payload.get("incomplete")),
-        errors=[str(item) for item in errors] if isinstance(errors, list) else [],
-    )
+    return ChangeSet(changes=changes, incomplete=bool(payload.get("incomplete")), errors=[str(item) for item in errors] if isinstance(errors, list) else [])

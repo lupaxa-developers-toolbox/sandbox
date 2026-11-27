@@ -39,9 +39,7 @@ def report_payload(report: Report) -> dict[str, object]:
             "stderr": execution.stderr,
             "backend": report.backend,
         },
-        "changes": [
-            {"path": change.path, "category": change.category} for change in report.changes
-        ],
+        "changes": [{"path": change.path, "category": change.category} for change in report.changes],
         "summary": _counts(report.changes),
         "incomplete": report.incomplete,
         "outside_links": report.outside_links,

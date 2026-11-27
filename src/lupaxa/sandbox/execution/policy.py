@@ -21,16 +21,10 @@ class IsolationRequest:
 def refusal_reason(request: IsolationRequest, capabilities: dict[str, bool]) -> str | None:
     """Return why this request must not run, or None when the backend can enforce it."""
     if request.network == "deny" and not capabilities["network_restrictions"]:
-        return (
-            f"Backend {request.backend} cannot enforce a network denial "
-            "and will not run with weaker protection."
-        )
+        return f"Backend {request.backend} cannot enforce a network denial and will not run with weaker protection."
     limited = request.memory_mb is not None or request.cpus is not None
     if limited and not capabilities["resource_limits"]:
-        return (
-            f"Backend {request.backend} cannot enforce CPU or memory limits "
-            "and will not run with weaker protection."
-        )
+        return f"Backend {request.backend} cannot enforce CPU or memory limits and will not run with weaker protection."
     return None
 
 

@@ -19,9 +19,7 @@ from lupaxa.sandbox.workspace.manifest import Entry, Manifest, build_manifest
 from lupaxa.sandbox.workspace.patterns import DEFAULT_TRACKING_EXCLUDES
 from lupaxa.sandbox.workspace.staging import stage_copy
 
-OBSERVED_NOTE = (
-    "Observed differences are reported as results. Sandbox does not treat them as a verdict."
-)
+OBSERVED_NOTE = "Observed differences are reported as results. Sandbox does not treat them as a verdict."
 
 
 @dataclass(frozen=True)
@@ -71,12 +69,7 @@ class ComparisonReport:
         }
 
 
-def compare_outputs(
-    manifest_a: Manifest,
-    changes_a: list[Change],
-    manifest_b: Manifest,
-    changes_b: list[Change],
-) -> list[OutputDifference]:
+def compare_outputs(manifest_a: Manifest, changes_a: list[Change], manifest_b: Manifest, changes_b: list[Change]) -> list[OutputDifference]:
     """Compare paths that either run added, modified, or deleted."""
     paths = {change.path for change in changes_a} | {change.path for change in changes_b}
     rows: list[OutputDifference] = []
@@ -86,14 +79,7 @@ def compare_outputs(
     return rows
 
 
-def compare_recipe(
-    path: Path,
-    *,
-    data_dir: Path,
-    python_a: str | None = None,
-    python_b: str | None = None,
-    stream: bool = False,
-) -> ComparisonReport:
+def compare_recipe(path: Path, *, data_dir: Path, python_a: str | None = None, python_b: str | None = None, stream: bool = False) -> ComparisonReport:
     """Stage the source once, run the recipe twice, and compare the results."""
     if (python_a is None) != (python_b is None):
         raise UsageError("Pass both --python-a and --python-b, or neither")
@@ -104,37 +90,13 @@ def compare_recipe(
     base = recipe.sandbox.name or "compare-" + uuid.uuid4().hex[:8]
     with tempfile.TemporaryDirectory(prefix="sandbox-snapshot-") as temporary:
         snapshot = Path(temporary) / "tree"
-        stage_copy(
-            source,
-            snapshot,
-            exclude=list(recipe.workspace.staging.exclude),
-            max_files=recipe.workspace.limits.max_files,
-            max_size_mb=recipe.workspace.limits.max_size_mb,
-        )
-        run_resolved_recipe(
-            _side(recipe, f"{base}-a", python_a),
-            source,
-            data_dir,
-            stream=stream,
-            copy_from=snapshot,
-        )
-        run_resolved_recipe(
-            _side(recipe, f"{base}-b", python_b),
-            source,
-            data_dir,
-            stream=stream,
-            copy_from=snapshot,
-        )
+        stage_copy(source, snapshot, exclude=list(recipe.workspace.staging.exclude), max_files=recipe.workspace.limits.max_files, max_size_mb=recipe.workspace.limits.max_size_mb)
+        run_resolved_recipe(_side(recipe, f"{base}-a", python_a), source, data_dir, stream=stream, copy_from=snapshot)
+        run_resolved_recipe(_side(recipe, f"{base}-b", python_b), source, data_dir, stream=stream, copy_from=snapshot)
     return compare_sessions(data_dir, f"{base}-a", f"{base}-b", python_a or "", python_b or "")
 
 
-def compare_sessions(
-    data_dir: Path,
-    name_a: str,
-    name_b: str,
-    python_a: str = "",
-    python_b: str = "",
-) -> ComparisonReport:
+def compare_sessions(data_dir: Path, name_a: str, name_b: str, python_a: str = "", python_b: str = "") -> ComparisonReport:
     """Compare two existing sessions with the same rules as a fresh comparison."""
     store = SessionStore(data_dir)
     session_a = store.get(name_a)
@@ -199,11 +161,7 @@ def _side(recipe: Recipe, name: str, python: str | None) -> Recipe:
     return side
 
 
-def _changes(
-    store: SessionStore,
-    session: Session,
-    excludes: list[str],
-) -> tuple[list[Change], Manifest]:
+def _changes(store: SessionStore, session: Session, excludes: list[str]) -> tuple[list[Change], Manifest]:
     current = build_manifest(session.workspace, exclude=[])
     change_set = compare_manifests(store.baseline(session), current, excludes)
     return change_set.changes, current

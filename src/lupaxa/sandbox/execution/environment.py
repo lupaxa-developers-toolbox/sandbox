@@ -10,10 +10,7 @@ from pathlib import Path
 
 from lupaxa.sandbox.exceptions import StagingError, UsageError
 
-VENV_NOTICE = (
-    "A virtual environment is not a security boundary. It does not make the "
-    "command reproducible unless the recipe pins package versions."
-)
+VENV_NOTICE = "A virtual environment is not a security boundary. It does not make the command reproducible unless the recipe pins package versions."
 
 
 def ensure_interpreter(name: str) -> Path:
@@ -30,13 +27,7 @@ def ensure_interpreter(name: str) -> Path:
 def create_venv(interpreter: Path, workspace: Path) -> Path:
     """Create ``workspace/.venv`` with the standard library ``venv`` module."""
     venv_dir = workspace / ".venv"
-    completed = subprocess.run(
-        [str(interpreter), "-m", "venv", str(venv_dir)],
-        cwd=workspace,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    completed = subprocess.run([str(interpreter), "-m", "venv", str(venv_dir)], cwd=workspace, capture_output=True, text=True, check=False)
     if completed.returncode != 0:
         detail = completed.stderr.strip() or "venv failed"
         raise StagingError(f"Could not create a virtual environment: {detail}")
@@ -51,13 +42,7 @@ def install_packages(python: Path, workspace: Path, packages: list[str]) -> None
         args = shlex.split(package)
         if not args:
             raise UsageError("An install entry is empty")
-        completed = subprocess.run(
-            [str(python), "-m", "pip", "install", *args],
-            cwd=workspace,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        completed = subprocess.run([str(python), "-m", "pip", "install", *args], cwd=workspace, capture_output=True, text=True, check=False)
         if completed.returncode != 0:
             lines = completed.stderr.strip().splitlines()
             detail = lines[-1] if lines else package
@@ -70,14 +55,7 @@ def venv_python(venv_dir: Path) -> Path:
     return venv_dir / folder / name
 
 
-def command_environment(
-    *,
-    inherit: bool,
-    values: dict[str, str],
-    unset: list[str],
-    path_prefix: Path | None,
-    virtual_env: Path | None,
-) -> dict[str, str]:
+def command_environment(*, inherit: bool, values: dict[str, str], unset: list[str], path_prefix: Path | None, virtual_env: Path | None) -> dict[str, str]:
     """Build the process environment, with the selected binaries first on PATH."""
     env = dict(os.environ) if inherit else {}
     for name in unset:

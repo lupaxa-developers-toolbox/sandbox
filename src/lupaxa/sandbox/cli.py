@@ -20,22 +20,9 @@ from lupaxa.sandbox.operations.apply import apply_changes
 from lupaxa.sandbox.operations.export import export_files
 from lupaxa.sandbox.operations.retention import clean_sessions, storage_report
 from lupaxa.sandbox.recipes.loader import user_config_path
-from lupaxa.sandbox.recipes.runner import (
-    process_exit_code,
-    run_configured_command,
-    run_recipe_file,
-    show_config,
-    validate_file,
-)
+from lupaxa.sandbox.recipes.runner import process_exit_code, run_configured_command, run_recipe_file, show_config, validate_file
 from lupaxa.sandbox.reporting import dumps, render_change_set, render_report, report_payload
-from lupaxa.sandbox.service import (
-    SECURITY_NOTICE,
-    create_session,
-    destroy_session,
-    diff_text,
-    exec_session,
-    run_once,
-)
+from lupaxa.sandbox.service import SECURITY_NOTICE, create_session, destroy_session, diff_text, exec_session, run_once
 from lupaxa.sandbox.sessions.store import SessionStore
 from lupaxa.sandbox.tui.launch import run_tui
 from lupaxa.sandbox.version import __version__
@@ -70,12 +57,7 @@ def _version(value: bool) -> None:
 def _root(
     _version: Annotated[
         bool,
-        typer.Option(
-            "--version",
-            help="Show the package version and exit.",
-            callback=_version,
-            is_eager=True,
-        ),
+        typer.Option("--version", help="Show the package version and exit.", callback=_version, is_eager=True),
     ] = False,
 ) -> None:
     """Run commands in a disposable workspace."""
@@ -142,21 +124,7 @@ def run(
             if shell:
                 raise UsageError("A recipe does not use --shell")
             result = run_recipe_file(
-                Path(argv[0]),
-                data_dir=data_dir(),
-                cli=_cli_overrides(
-                    source,
-                    name,
-                    timeout,
-                    venv,
-                    python,
-                    backend,
-                    network,
-                    memory_mb,
-                    cpus,
-                    image,
-                ),
-                stream=not json_output and not quiet,
+                Path(argv[0]), data_dir=data_dir(), cli=_cli_overrides(source, name, timeout, venv, python, backend, network, memory_mb, cpus, image), stream=not json_output and not quiet
             )
             _emit_recipe(result, json_output=json_output, quiet=quiet)
             raise typer.Exit(code=process_exit_code(result))
@@ -252,9 +220,7 @@ def exec(
 
 
 @app.command("list")
-def list_sessions(
-    json_output: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def list_sessions(json_output: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """List retained sessions."""
     try:
         sessions = SessionStore(data_dir()).list_sessions()
@@ -284,10 +250,7 @@ def list_sessions(
 
 
 @app.command()
-def show(
-    name: Annotated[str, typer.Argument(help="Session name.")],
-    json_output: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def show(name: Annotated[str, typer.Argument(help="Session name.")], json_output: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """Show a session, its last command, and where the workspace is."""
     try:
         session = SessionStore(data_dir()).get(name)
@@ -346,10 +309,7 @@ def diff(
                 {
                     "summary": change_set.counts(),
                     "incomplete": change_set.incomplete,
-                    "changes": [
-                        {"path": change.path, "category": change.category}
-                        for change in change_set.changes
-                    ],
+                    "changes": [{"path": change.path, "category": change.category} for change in change_set.changes],
                     "diff": text,
                 }
             )
@@ -360,9 +320,7 @@ def diff(
 
 
 @app.command()
-def logs(
-    name: Annotated[str, typer.Argument(help="Session name.")],
-) -> None:
+def logs(name: Annotated[str, typer.Argument(help="Session name.")]) -> None:
     """Print captured stdout and stderr from the latest command."""
     try:
         session = SessionStore(data_dir()).get(name)
@@ -379,10 +337,7 @@ def logs(
 
 
 @app.command()
-def history(
-    name: Annotated[str, typer.Argument(help="Session name.")],
-    json_output: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def history(name: Annotated[str, typer.Argument(help="Session name.")], json_output: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """List commands that have run in a session."""
     try:
         session = SessionStore(data_dir()).get(name)
@@ -443,25 +398,14 @@ def export(
     try:
         if to is None:
             raise UsageError("Pass --to with a destination directory")
-        result = export_files(
-            name=name,
-            data_dir=data_dir(),
-            include=list(include or []),
-            destination=to,
-            dry_run=dry_run,
-            yes=yes,
-            force=force,
-        )
+        result = export_files(name=name, data_dir=data_dir(), include=list(include or []), destination=to, dry_run=dry_run, yes=yes, force=force)
     except SandboxError as exc:
         _fail(exc)
         return
     payload = {
         "dry_run": result.dry_run,
         "destination": str(result.destination),
-        "files": [
-            {"path": item.path, "action": item.action, "reason": item.reason}
-            for item in result.items
-        ],
+        "files": [{"path": item.path, "action": item.action, "reason": item.reason} for item in result.items],
     }
     if json_output:
         typer.echo(dumps(payload))
@@ -492,15 +436,7 @@ def apply(
 ) -> None:
     """Apply workspace changes that still match the original files."""
     try:
-        result = apply_changes(
-            name=name,
-            data_dir=data_dir(),
-            include=list(include) if include else None,
-            select_all=select_all,
-            allow_delete=allow_delete,
-            allow_links=allow_links,
-            dry_run=dry_run,
-        )
+        result = apply_changes(name=name, data_dir=data_dir(), include=list(include) if include else None, select_all=select_all, allow_delete=allow_delete, allow_links=allow_links, dry_run=dry_run)
     except SandboxError as exc:
         _fail(exc)
         return
@@ -552,12 +488,7 @@ def clean(
 ) -> None:
     """Remove old, failed, or incomplete sessions. Running sessions stay."""
     try:
-        result = clean_sessions(
-            data_dir=data_dir(),
-            older_than=older_than,
-            failed=failed,
-            dry_run=dry_run,
-        )
+        result = clean_sessions(data_dir=data_dir(), older_than=older_than, failed=failed, dry_run=dry_run)
     except SandboxError as exc:
         _fail(exc)
         return
@@ -581,9 +512,7 @@ def clean(
 
 
 @app.command()
-def storage(
-    json_output: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
-) -> None:
+def storage(json_output: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False) -> None:
     """Show how much disk retained sessions are using."""
     try:
         report = storage_report(data_dir())
@@ -593,10 +522,7 @@ def storage(
     payload = {
         "session_count": report.session_count,
         "total_bytes": report.total_bytes,
-        "largest": [
-            {"name": item.name, "status": item.status, "size_bytes": item.size_bytes}
-            for item in report.largest
-        ],
+        "largest": [{"name": item.name, "status": item.status, "size_bytes": item.size_bytes} for item in report.largest],
     }
     if json_output:
         typer.echo(dumps(payload))
@@ -732,13 +658,7 @@ def compare(
 ) -> None:
     """Run a recipe twice from one snapshot and report the differences."""
     try:
-        report = compare_recipe(
-            recipe,
-            data_dir=data_dir(),
-            python_a=python_a,
-            python_b=python_b,
-            stream=not json_output and not quiet,
-        )
+        report = compare_recipe(recipe, data_dir=data_dir(), python_a=python_a, python_b=python_b, stream=not json_output and not quiet)
     except SandboxError as exc:
         _fail(exc)
         return
@@ -760,9 +680,7 @@ def tui() -> None:
 
 
 @app.command()
-def validate(
-    path: Annotated[Path, typer.Argument(help="Recipe file.")] = Path("sandbox.yml"),
-) -> None:
+def validate(path: Annotated[Path, typer.Argument(help="Recipe file.")] = Path("sandbox.yml")) -> None:
     """Check a recipe before creating a workspace."""
     try:
         validate_file(path)
@@ -803,20 +721,8 @@ def _is_recipe(argv: list[str]) -> bool:
     return Path(argv[0]).suffix.lower() in {".yml", ".yaml"}
 
 
-def _isolation(
-    backend: str | None,
-    network: str | None,
-    memory_mb: int | None,
-    cpus: float | None,
-    image: str | None,
-) -> IsolationRequest:
-    return IsolationRequest(
-        backend=backend or "local",
-        network=network or "allow",
-        memory_mb=memory_mb,
-        cpus=cpus,
-        image=image,
-    )
+def _isolation(backend: str | None, network: str | None, memory_mb: int | None, cpus: float | None, image: str | None) -> IsolationRequest:
+    return IsolationRequest(backend=backend or "local", network=network or "allow", memory_mb=memory_mb, cpus=cpus, image=image)
 
 
 def _cli_overrides(
@@ -869,10 +775,7 @@ def _emit_recipe(result, *, json_output: bool, quiet: bool) -> None:
         "session": result.session_name,
         "destroyed": result.destroyed,
         "environment": {"type": result.environment_type, "secure": False},
-        "commands": [
-            {"id": item.id, "status": item.status, "exit_code": item.exit_code}
-            for item in result.outcomes
-        ],
+        "commands": [{"id": item.id, "status": item.status, "exit_code": item.exit_code} for item in result.outcomes],
         "security_notice": result.security_notice,
         "venv_notice": result.venv_notice,
     }

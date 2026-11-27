@@ -52,16 +52,7 @@ class LocalBackend:
     ) -> ExecutionResult:
         root = Path(workspace_root) if workspace_root is not None else Path(cwd)
         _require_inside(Path(cwd), root)
-        return self._spawn(
-            argv=list(argv),
-            cwd=Path(cwd),
-            timeout_seconds=timeout_seconds,
-            grace_seconds=grace_seconds,
-            env=env,
-            stdin_path=stdin_path,
-            stream=stream,
-            on_pid=on_pid,
-        )
+        return self._spawn(argv=list(argv), cwd=Path(cwd), timeout_seconds=timeout_seconds, grace_seconds=grace_seconds, env=env, stdin_path=stdin_path, stream=stream, on_pid=on_pid)
 
     def run_shell(
         self,
@@ -78,15 +69,7 @@ class LocalBackend:
     ) -> ExecutionResult:
         shell = ["cmd", "/c"] if os.name == "nt" else ["/bin/sh", "-c"]
         return self.run(
-            argv=[*shell, script],
-            cwd=cwd,
-            timeout_seconds=timeout_seconds,
-            grace_seconds=grace_seconds,
-            env=env,
-            stdin_path=stdin_path,
-            stream=stream,
-            workspace_root=workspace_root,
-            on_pid=on_pid,
+            argv=[*shell, script], cwd=cwd, timeout_seconds=timeout_seconds, grace_seconds=grace_seconds, env=env, stdin_path=stdin_path, stream=stream, workspace_root=workspace_root, on_pid=on_pid
         )
 
     def _spawn(
@@ -105,25 +88,11 @@ class LocalBackend:
         try:
             with _stdin(stdin_path) as stdin_handle:
                 return self._run_process(
-                    argv=argv,
-                    cwd=cwd,
-                    timeout_seconds=timeout_seconds,
-                    grace_seconds=grace_seconds,
-                    env=env,
-                    stdin_handle=stdin_handle,
-                    stream=stream,
-                    on_pid=on_pid,
-                    started=started,
+                    argv=argv, cwd=cwd, timeout_seconds=timeout_seconds, grace_seconds=grace_seconds, env=env, stdin_handle=stdin_handle, stream=stream, on_pid=on_pid, started=started
                 )
         except FileNotFoundError:
             return ExecutionResult(
-                exit_code=None,
-                stdout="",
-                stderr=f"Executable not found: {argv[0]}\n",
-                termination_reason="completed",
-                backend=self.name,
-                duration_seconds=time.monotonic() - started,
-                command=argv,
+                exit_code=None, stdout="", stderr=f"Executable not found: {argv[0]}\n", termination_reason="completed", backend=self.name, duration_seconds=time.monotonic() - started, command=argv
             )
 
     def _run_process(
@@ -139,15 +108,7 @@ class LocalBackend:
         on_pid: Callable[[int], None] | None,
         started: float,
     ) -> ExecutionResult:
-        process = subprocess.Popen(
-            argv,
-            cwd=cwd,
-            env=env,
-            stdin=stdin_handle,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            start_new_session=os.name == "posix",
-        )
+        process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=stdin_handle, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=os.name == "posix")
         if on_pid is not None:
             on_pid(process.pid)
         assert process.stdout is not None
@@ -155,16 +116,8 @@ class LocalBackend:
         stdout = bytearray()
         stderr = bytearray()
         pumps = [
-            threading.Thread(
-                target=_pump,
-                args=(process.stdout, stdout, stream, sys.stdout),
-                daemon=True,
-            ),
-            threading.Thread(
-                target=_pump,
-                args=(process.stderr, stderr, stream, sys.stderr),
-                daemon=True,
-            ),
+            threading.Thread(target=_pump, args=(process.stdout, stdout, stream, sys.stdout), daemon=True),
+            threading.Thread(target=_pump, args=(process.stderr, stderr, stream, sys.stderr), daemon=True),
         ]
         for pump in pumps:
             pump.start()

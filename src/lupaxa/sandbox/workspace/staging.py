@@ -22,14 +22,7 @@ class StageResult:
     byte_count: int
 
 
-def stage_copy(
-    source: Path,
-    destination: Path,
-    *,
-    exclude: list[str],
-    max_files: int,
-    max_size_mb: int,
-) -> StageResult:
+def stage_copy(source: Path, destination: Path, *, exclude: list[str], max_files: int, max_size_mb: int) -> StageResult:
     """Copy ``source`` into ``destination`` without following links.
 
     The source tree is only read. On a limit or copy failure the incomplete
@@ -97,9 +90,7 @@ def _account(count: int, total: int, size: int, max_files: int, max_bytes: int) 
     count += 1
     total += size
     if count > max_files or total > max_bytes:
-        raise StagingError(
-            f"Staging exceeded the workspace limit ({max_files} files or {max_bytes} bytes)"
-        )
+        raise StagingError(f"Staging exceeded the workspace limit ({max_files} files or {max_bytes} bytes)")
     return count, total
 
 

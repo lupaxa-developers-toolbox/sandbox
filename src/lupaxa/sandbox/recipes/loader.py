@@ -59,12 +59,7 @@ def parse_recipe(payload: dict[str, object]) -> Recipe:
         raise UsageError(_format_errors(exc)) from exc
 
 
-def resolve_recipe(
-    *,
-    user: dict[str, object] | None = None,
-    recipe: dict[str, object] | None = None,
-    cli: dict[str, object] | None = None,
-) -> Recipe:
+def resolve_recipe(*, user: dict[str, object] | None = None, recipe: dict[str, object] | None = None, cli: dict[str, object] | None = None) -> Recipe:
     """Apply defaults, then user config, then the recipe, then CLI overrides."""
     merged: dict[str, object] = {}
     merged = merge(merged, user or {})
@@ -81,10 +76,7 @@ def resolved_document(recipe: Recipe) -> dict[str, object]:
     if isinstance(environment, dict):
         variables = environment.get("environment", {})
         if isinstance(variables, dict) and isinstance(variables.get("set"), dict):
-            variables["set"] = {
-                str(key): "***" if _SENSITIVE.search(str(key)) else value
-                for key, value in variables["set"].items()
-            }
+            variables["set"] = {str(key): "***" if _SENSITIVE.search(str(key)) else value for key, value in variables["set"].items()}
     return payload
 
 

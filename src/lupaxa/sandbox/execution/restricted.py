@@ -11,10 +11,7 @@ from lupaxa.sandbox.execution.base import RESTRICTED_CAPABILITIES
 from lupaxa.sandbox.execution.local import LocalBackend
 from lupaxa.sandbox.execution.policy import IsolationRequest
 
-_NOTICE = (
-    "The restricted backend denies writes outside the workspace. It still runs as your "
-    "user and can read files the profile allows. It is not a complete confinement boundary."
-)
+_NOTICE = "The restricted backend denies writes outside the workspace. It still runs as your user and can read files the profile allows. It is not a complete confinement boundary."
 
 
 def sandbox_profile(workspace: Path, *, network: str) -> str:
@@ -47,12 +44,7 @@ def sandbox_exec_works() -> bool:
     if binary is None:
         return False
     true_bin = shutil.which("true") or "/usr/bin/true"
-    completed = subprocess.run(
-        [binary, "-p", "(version 1)(allow default)", true_bin],
-        capture_output=True,
-        timeout=5,
-        check=False,
-    )
+    completed = subprocess.run([binary, "-p", "(version 1)(allow default)", true_bin], capture_output=True, timeout=5, check=False)
     return completed.returncode == 0
 
 
@@ -61,12 +53,7 @@ def bwrap_works() -> bool:
     binary = shutil.which("bwrap")
     if binary is None:
         return False
-    completed = subprocess.run(
-        [binary, "--die-with-parent", "--unshare-pid", "--ro-bind", "/", "/", "true"],
-        capture_output=True,
-        timeout=5,
-        check=False,
-    )
+    completed = subprocess.run([binary, "--die-with-parent", "--unshare-pid", "--ro-bind", "/", "/", "true"], capture_output=True, timeout=5, check=False)
     return completed.returncode == 0
 
 
@@ -167,6 +154,4 @@ def _wrap(workspace: Path, command: list[str], network: str) -> list[str]:
         return [binary, "-p", sandbox_profile(workspace, network=network), *command]
     if bwrap_works():
         return bwrap_argv(workspace=workspace, command=command, network=network)
-    raise UsageError(
-        "Backend restricted is not available. Sandbox will not fall back to a weaker backend."
-    )
+    raise UsageError("Backend restricted is not available. Sandbox will not fall back to a weaker backend.")

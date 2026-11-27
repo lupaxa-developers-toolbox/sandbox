@@ -18,10 +18,7 @@ from lupaxa.sandbox.workspace.patterns import DEFAULT_STAGING_EXCLUDES, DEFAULT_
 from lupaxa.sandbox.workspace.staging import stage_copy
 from lupaxa.sandbox.workspace.textdiff import file_diff
 
-SECURITY_NOTICE = (
-    "Workspace mode is not a security boundary. The command ran with your user "
-    "permissions and can read, write, and reach the network outside the workspace."
-)
+SECURITY_NOTICE = "Workspace mode is not a security boundary. The command ran with your user permissions and can read, write, and reach the network outside the workspace."
 
 _MAX_FILES = 100_000
 _MAX_SIZE_MB = 2048
@@ -44,15 +41,7 @@ class Report:
 
 
 def create_session(
-    *,
-    source: Path,
-    name: str,
-    data_dir: Path,
-    exclude: list[str] | None = None,
-    max_files: int = _MAX_FILES,
-    max_size_mb: int = _MAX_SIZE_MB,
-    strategy: str = "copy",
-    copy_from: Path | None = None,
+    *, source: Path, name: str, data_dir: Path, exclude: list[str] | None = None, max_files: int = _MAX_FILES, max_size_mb: int = _MAX_SIZE_MB, strategy: str = "copy", copy_from: Path | None = None
 ) -> Session:
     """Copy ``source`` into a new ready session, or leave the workspace empty.
 
@@ -78,13 +67,7 @@ def create_session(
             baseline = build_manifest(session.workspace, exclude=[])
             store.save_baseline(session, baseline, [], empty)
         else:
-            staged = stage_copy(
-                tree,
-                session.workspace,
-                exclude=patterns,
-                max_files=max_files,
-                max_size_mb=max_size_mb,
-            )
+            staged = stage_copy(tree, session.workspace, exclude=patterns, max_files=max_files, max_size_mb=max_size_mb)
             source_manifest = build_manifest(tree, exclude=patterns)
             baseline = build_manifest(session.workspace, exclude=[])
             store.save_baseline(session, baseline, staged.outside_links, source_manifest)
@@ -122,28 +105,11 @@ def exec_session(
     started = _now()
     with store.acquire_run(session):
         try:
-            result = _execute(
-                backend,
-                session,
-                store,
-                command,
-                work,
-                timeout_seconds,
-                shell,
-                stream,
-                stdin_path,
-                env,
-            )
+            result = _execute(backend, session, store, command, work, timeout_seconds, shell, stream, stdin_path, env)
             snapshot = build_manifest(session.workspace, exclude=[])
             baseline = store.baseline(session)
-            if tracking_exclude is None:
-                excludes = list(DEFAULT_TRACKING_EXCLUDES)
-            else:
-                excludes = list(tracking_exclude)
-            if tracking_enabled:
-                change_set = compare_manifests(baseline, snapshot, excludes)
-            else:
-                change_set = ChangeSet([], False, [])
+            excludes = list(DEFAULT_TRACKING_EXCLUDES) if tracking_exclude is None else list(tracking_exclude)
+            change_set = compare_manifests(baseline, snapshot, excludes) if tracking_enabled else ChangeSet([], False, [])
             record = ExecutionRecord(
                 id=new_id(),
                 command=list(result.command),
@@ -176,72 +142,27 @@ def exec_session(
             raise
 
 
-def run_once(
-    *,
-    source: Path,
-    name: str,
-    command: list[str],
-    data_dir: Path,
-    timeout_seconds: float,
-    shell: bool = False,
-    stream: bool = False,
-    isolation: IsolationRequest | None = None,
-) -> Report:
+def run_once(*, source: Path, name: str, command: list[str], data_dir: Path, timeout_seconds: float, shell: bool = False, stream: bool = False, isolation: IsolationRequest | None = None) -> Report:
     """Create a retained session and run one command in it."""
     create_session(source=source, name=name, data_dir=data_dir)
-    return exec_session(
-        name=name,
-        command=command,
-        data_dir=data_dir,
-        timeout_seconds=timeout_seconds,
-        shell=shell,
-        stream=stream,
-        isolation=isolation,
-    )
+    return exec_session(name=name, command=command, data_dir=data_dir, timeout_seconds=timeout_seconds, shell=shell, stream=stream, isolation=isolation)
 
 
 def destroy_session(*, name: str, data_dir: Path, force: bool = False) -> None:
     SessionStore(data_dir).destroy(name, force=force)
 
 
-def _execute(
-    backend,
-    session,
-    store,
-    command,
-    work,
-    timeout_seconds,
-    shell,
-    stream,
-    stdin_path,
-    env,
-):
+def _execute(backend, session, store, command, work, timeout_seconds, shell, stream, stdin_path, env):
     def remember(pid: int) -> None:
         store.set_status(session, "running", pid)
 
     if shell:
         script = command[0] if len(command) == 1 else " ".join(command)
         return backend.run_shell(
-            script=script,
-            cwd=work,
-            timeout_seconds=timeout_seconds,
-            grace_seconds=_GRACE_SECONDS,
-            env=env,
-            stdin_path=stdin_path,
-            stream=stream,
-            workspace_root=session.workspace,
-            on_pid=remember,
+            script=script, cwd=work, timeout_seconds=timeout_seconds, grace_seconds=_GRACE_SECONDS, env=env, stdin_path=stdin_path, stream=stream, workspace_root=session.workspace, on_pid=remember
         )
     return backend.run(
-        argv=command,
-        cwd=work,
-        timeout_seconds=timeout_seconds,
-        grace_seconds=_GRACE_SECONDS,
-        env=env,
-        stdin_path=stdin_path,
-        stream=stream,
-        workspace_root=session.workspace,
-        on_pid=remember,
+        argv=command, cwd=work, timeout_seconds=timeout_seconds, grace_seconds=_GRACE_SECONDS, env=env, stdin_path=stdin_path, stream=stream, workspace_root=session.workspace, on_pid=remember
     )
 
 
@@ -308,27 +229,9 @@ def _original_bytes(session: Session, baseline: Manifest, relative: str) -> byte
 
 
 def _abandoned(session: Session, command: list[str], started: str) -> Report:
-    record = ExecutionRecord(
-        id=new_id(),
-        command=command,
-        exit_code=None,
-        stdout="",
-        stderr="",
-        termination_reason="interrupted",
-        duration_seconds=0,
-        started_at=started,
-        ended_at=_now(),
-        cwd=".",
-    )
+    record = ExecutionRecord(id=new_id(), command=command, exit_code=None, stdout="", stderr="", termination_reason="interrupted", duration_seconds=0, started_at=started, ended_at=_now(), cwd=".")
     return Report(
-        session=session,
-        execution=record,
-        changes=[],
-        incomplete=True,
-        security_notice=SECURITY_NOTICE,
-        outside_links=session.outside_links,
-        capabilities=dict(LOCAL_CAPABILITIES),
-        diff_text="",
+        session=session, execution=record, changes=[], incomplete=True, security_notice=SECURITY_NOTICE, outside_links=session.outside_links, capabilities=dict(LOCAL_CAPABILITIES), diff_text=""
     )
 
 

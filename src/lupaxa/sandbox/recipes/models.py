@@ -7,11 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from lupaxa.sandbox.execution.base import (
-    CONTAINER_CAPABILITIES,
-    LOCAL_CAPABILITIES,
-    RESTRICTED_CAPABILITIES,
-)
+from lupaxa.sandbox.execution.base import CONTAINER_CAPABILITIES, LOCAL_CAPABILITIES, RESTRICTED_CAPABILITIES
 from lupaxa.sandbox.execution.policy import IsolationRequest, refusal_reason
 from lupaxa.sandbox.workspace.patterns import DEFAULT_STAGING_EXCLUDES, DEFAULT_TRACKING_EXCLUDES
 
@@ -169,11 +165,7 @@ class Recipe(StrictModel):
         if self.environment.type in {"venv", "existing"} and not self.environment.python:
             raise ValueError("environment.python is required for this environment type")
         request = IsolationRequest(
-            backend=self.execution.backend,
-            network=self.execution.network,
-            memory_mb=self.execution.resources.memory_mb,
-            cpus=self.execution.resources.cpus,
-            image=self.execution.image,
+            backend=self.execution.backend, network=self.execution.network, memory_mb=self.execution.resources.memory_mb, cpus=self.execution.resources.cpus, image=self.execution.image
         )
         reason = refusal_reason(request, _BACKEND_CAPABILITIES[self.execution.backend])
         if reason is not None:

@@ -17,13 +17,7 @@ class FileDiff:
     skipped: bool
 
 
-def file_diff(
-    path: str,
-    before: bytes,
-    after: bytes,
-    *,
-    max_bytes: int = DEFAULT_MAX_DIFF_BYTES,
-) -> FileDiff:
+def file_diff(path: str, before: bytes, after: bytes, *, max_bytes: int = DEFAULT_MAX_DIFF_BYTES) -> FileDiff:
     """Diff two blobs. NUL bytes and invalid UTF-8 are reported as binary."""
     if len(before) > max_bytes or len(after) > max_bytes:
         return FileDiff(binary=False, text="", skipped=True)

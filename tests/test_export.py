@@ -24,12 +24,7 @@ def _session(tmp_path: Path):
 def test_export_copies_a_nested_match_and_leaves_the_workspace(tmp_path: Path) -> None:
     session = _session(tmp_path)
     destination = tmp_path / "out"
-    result = export_files(
-        name="box",
-        data_dir=tmp_path / "data",
-        include=["dist/**"],
-        destination=destination,
-    )
+    result = export_files(name="box", data_dir=tmp_path / "data", include=["dist/**"], destination=destination)
     assert (destination / "dist" / "pkg.whl").read_bytes() == b"wheel"
     assert (session.workspace / "dist" / "pkg.whl").read_bytes() == b"wheel"
     assert not (destination / "keep.txt").exists()
@@ -39,13 +34,7 @@ def test_export_copies_a_nested_match_and_leaves_the_workspace(tmp_path: Path) -
 def test_dry_run_does_not_create_the_destination(tmp_path: Path) -> None:
     _session(tmp_path)
     destination = tmp_path / "out"
-    export_files(
-        name="box",
-        data_dir=tmp_path / "data",
-        include=["dist/**"],
-        destination=destination,
-        dry_run=True,
-    )
+    export_files(name="box", data_dir=tmp_path / "data", include=["dist/**"], destination=destination, dry_run=True)
     assert not destination.exists()
 
 
@@ -57,21 +46,10 @@ def test_existing_file_is_kept_until_confirmed(tmp_path: Path) -> None:
     target.write_bytes(b"old")
     past = target.stat().st_mtime - 10
     os.utime(target, (past, past))
-    skipped = export_files(
-        name="box",
-        data_dir=tmp_path / "data",
-        include=["dist/**"],
-        destination=destination,
-    )
+    skipped = export_files(name="box", data_dir=tmp_path / "data", include=["dist/**"], destination=destination)
     assert target.read_bytes() == b"old"
     assert skipped.items[0].action == "skip-exists"
-    export_files(
-        name="box",
-        data_dir=tmp_path / "data",
-        include=["dist/**"],
-        destination=destination,
-        yes=True,
-    )
+    export_files(name="box", data_dir=tmp_path / "data", include=["dist/**"], destination=destination, yes=True)
     assert target.read_bytes() == b"wheel"
 
 
@@ -83,13 +61,7 @@ def test_newer_destination_is_not_replaced_without_force(tmp_path: Path) -> None
     target.write_bytes(b"newer")
     future = (session.workspace / "dist" / "pkg.whl").stat().st_mtime + 100
     os.utime(target, (future, future))
-    result = export_files(
-        name="box",
-        data_dir=tmp_path / "data",
-        include=["dist/**"],
-        destination=destination,
-        yes=True,
-    )
+    result = export_files(name="box", data_dir=tmp_path / "data", include=["dist/**"], destination=destination, yes=True)
     assert target.read_bytes() == b"newer"
     assert result.items[0].action == "skip-newer"
 
@@ -101,12 +73,7 @@ def test_outside_link_is_rejected_before_copy(tmp_path: Path) -> None:
     (session.workspace / "jump").symlink_to(outside)
     destination = tmp_path / "out"
     with pytest.raises(UsageError, match="outside"):
-        export_files(
-            name="box",
-            data_dir=tmp_path / "data",
-            include=["jump"],
-            destination=destination,
-        )
+        export_files(name="box", data_dir=tmp_path / "data", include=["jump"], destination=destination)
     assert not destination.exists()
     assert outside.read_text() == "secret\n"
 

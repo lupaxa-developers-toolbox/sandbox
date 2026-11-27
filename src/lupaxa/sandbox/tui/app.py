@@ -155,13 +155,7 @@ class ExportScreen(Screen[None]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id != "export-dest" or not event.value:
             return
-        export_files(
-            name=self.session_name,
-            data_dir=self.data_dir,
-            include=[self.path],
-            destination=Path(event.value),
-            yes=True,
-        )
+        export_files(name=self.session_name, data_dir=self.data_dir, include=[self.path], destination=Path(event.value), yes=True)
         self.query_one("#export-help", Static).update(f"Exported {self.path}")
 
 
@@ -182,12 +176,7 @@ class ApplyScreen(Screen[None]):
         if self._confirmed:
             return
         self._confirmed = True
-        result = apply_changes(
-            name=self.session_name,
-            data_dir=self.data_dir,
-            select_all=True,
-            dry_run=False,
-        )
+        result = apply_changes(name=self.session_name, data_dir=self.data_dir, select_all=True, dry_run=False)
         lines = [f"{item.action}  {item.path}  {item.reason}" for item in result.items]
         self.query_one("#apply-preview", Static).update("\n".join(lines) or "(nothing to apply)")
 

@@ -50,14 +50,7 @@ class StorageReport:
     largest: list[StorageEntry]
 
 
-def clean_sessions(
-    *,
-    data_dir: Path,
-    older_than: str | None = None,
-    failed: bool = False,
-    dry_run: bool = False,
-    incomplete_after: timedelta = _INCOMPLETE_AGE,
-) -> CleanResult:
+def clean_sessions(*, data_dir: Path, older_than: str | None = None, failed: bool = False, dry_run: bool = False, incomplete_after: timedelta = _INCOMPLETE_AGE) -> CleanResult:
     """Remove eligible sessions. A running session is never removed."""
     if older_than is not None:
         age_limit = parse_age(older_than)
@@ -85,16 +78,9 @@ def clean_sessions(
 def storage_report(data_dir: Path) -> StorageReport:
     """Sum session directories without following links out of them."""
     store = SessionStore(data_dir)
-    entries = [
-        StorageEntry(session.name, session.status, directory_size(session.root))
-        for session in store.list_sessions()
-    ]
+    entries = [StorageEntry(session.name, session.status, directory_size(session.root)) for session in store.list_sessions()]
     entries.sort(key=lambda item: item.size_bytes, reverse=True)
-    return StorageReport(
-        session_count=len(entries),
-        total_bytes=sum(item.size_bytes for item in entries),
-        largest=entries[:5],
-    )
+    return StorageReport(session_count=len(entries), total_bytes=sum(item.size_bytes for item in entries), largest=entries[:5])
 
 
 def parse_age(text: str) -> timedelta:
@@ -137,13 +123,7 @@ def _running(session: Session) -> bool:
     return session.status == "running" and session.pid is not None and _pid_alive(session.pid)
 
 
-def _reason(
-    session: Session,
-    now: datetime,
-    age_limit: timedelta | None,
-    failed: bool,
-    incomplete_after: timedelta,
-) -> str | None:
+def _reason(session: Session, now: datetime, age_limit: timedelta | None, failed: bool, incomplete_after: timedelta) -> str | None:
     created = datetime.fromisoformat(session.created_at)
     age = now - created
     incomplete = session.status == "created" and not (session.root / "baseline.json").is_file()

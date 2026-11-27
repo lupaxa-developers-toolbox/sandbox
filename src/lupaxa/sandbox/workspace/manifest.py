@@ -54,18 +54,12 @@ class Manifest:
                     size=item.get("size") if isinstance(item.get("size"), int) else None,
                     sha256=item.get("sha256") if isinstance(item.get("sha256"), str) else None,
                     mode=item.get("mode") if isinstance(item.get("mode"), str) else None,
-                    modified_ns=item.get("modified_ns")
-                    if isinstance(item.get("modified_ns"), int)
-                    else None,
+                    modified_ns=item.get("modified_ns") if isinstance(item.get("modified_ns"), int) else None,
                     target=item.get("target") if isinstance(item.get("target"), str) else None,
                 )
                 entries[entry.path] = entry
         errors = payload.get("errors", [])
-        return cls(
-            entries=entries,
-            incomplete=bool(payload.get("incomplete")),
-            errors=[str(item) for item in errors] if isinstance(errors, list) else [],
-        )
+        return cls(entries=entries, incomplete=bool(payload.get("incomplete")), errors=[str(item) for item in errors] if isinstance(errors, list) else [])
 
 
 def build_manifest(root: Path, exclude: list[str]) -> Manifest:
@@ -108,15 +102,7 @@ def build_manifest(root: Path, exclude: list[str]) -> Manifest:
             if error is not None:
                 incomplete = True
                 errors.append(f"{rel}: {error}")
-            entries[rel] = Entry(
-                rel,
-                "file",
-                info.st_size,
-                digest,
-                _mode(info),
-                info.st_mtime_ns,
-                None,
-            )
+            entries[rel] = Entry(rel, "file", info.st_size, digest, _mode(info), info.st_mtime_ns, None)
     return Manifest(entries, incomplete, errors)
 
 
@@ -127,15 +113,7 @@ def _directory(path: Path, rel: str) -> Entry:
 
 def _add_link(entries: dict[str, Entry], path: Path, rel: str) -> None:
     info = path.lstat()
-    entries[rel] = Entry(
-        rel,
-        "symlink",
-        None,
-        None,
-        _mode(info),
-        info.st_mtime_ns,
-        os.readlink(path),
-    )
+    entries[rel] = Entry(rel, "symlink", None, None, _mode(info), info.st_mtime_ns, os.readlink(path))
 
 
 def _mode(info: os.stat_result) -> str:

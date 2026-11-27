@@ -15,7 +15,7 @@ Destroy the named session before you run the same sample again.
 ```
 
 ```python
---8<-- "samples/hello/write.py"
+--8 < --"samples/hello/write.py"
 ```
 
 ```bash
@@ -50,7 +50,7 @@ passed.
 ```
 
 ```python
---8<-- "samples/report/build.py"
+--8 < --"samples/report/build.py"
 ```
 
 ```bash
@@ -89,7 +89,7 @@ Sandbox stages the sample once and runs that snapshot on both sides.
 ```
 
 ```python
---8<-- "samples/compare-notes/record.py"
+--8 < --"samples/compare-notes/record.py"
 ```
 
 ```bash

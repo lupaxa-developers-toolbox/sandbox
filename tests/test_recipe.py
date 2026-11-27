@@ -204,10 +204,7 @@ execution:
 
 
 def test_user_timeout_survives_when_the_recipe_omits_it() -> None:
-    recipe = resolve_recipe(
-        user={"version": 1, "execution": {"timeout_seconds": 11}},
-        recipe={"version": 1, "execution": {"commands": [{"id": "run", "run": ["python"]}]}},
-    )
+    recipe = resolve_recipe(user={"version": 1, "execution": {"timeout_seconds": 11}}, recipe={"version": 1, "execution": {"commands": [{"id": "run", "run": ["python"]}]}})
     assert recipe.execution.timeout_seconds == 11
 
 

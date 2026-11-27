@@ -7,30 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from lupaxa.sandbox.exceptions import NotFoundError, UsageError
-from lupaxa.sandbox.execution.environment import (
-    VENV_NOTICE,
-    command_environment,
-    create_venv,
-    ensure_interpreter,
-    install_packages,
-    venv_python,
-    write_environment_metadata,
-)
+from lupaxa.sandbox.execution.environment import VENV_NOTICE, command_environment, create_venv, ensure_interpreter, install_packages, venv_python, write_environment_metadata
 from lupaxa.sandbox.execution.policy import IsolationRequest
-from lupaxa.sandbox.recipes.loader import (
-    load_mapping,
-    resolve_recipe,
-    resolved_document,
-    user_config_path,
-)
+from lupaxa.sandbox.recipes.loader import load_mapping, resolve_recipe, resolved_document, user_config_path
 from lupaxa.sandbox.recipes.models import Recipe
-from lupaxa.sandbox.service import (
-    SECURITY_NOTICE,
-    Report,
-    create_session,
-    destroy_session,
-    exec_session,
-)
+from lupaxa.sandbox.service import SECURITY_NOTICE, Report, create_session, destroy_session, exec_session
 from lupaxa.sandbox.sessions.store import SessionStore
 
 
@@ -65,10 +46,7 @@ def validate_file(path: Path) -> Recipe:
     return recipe
 
 
-def prepare_recipe(
-    path: Path,
-    cli: dict[str, object] | None = None,
-) -> tuple[Recipe, Path]:
+def prepare_recipe(path: Path, cli: dict[str, object] | None = None) -> tuple[Recipe, Path]:
     """Validate a recipe and return it with the source directory to record."""
     recipe_path = Path(path)
     payload = load_mapping(recipe_path)
@@ -78,25 +56,12 @@ def prepare_recipe(
     return recipe, source
 
 
-def run_resolved_recipe(
-    recipe: Recipe,
-    source: Path,
-    data_dir: Path,
-    *,
-    stream: bool = False,
-    copy_from: Path | None = None,
-) -> RecipeRun:
+def run_resolved_recipe(recipe: Recipe, source: Path, data_dir: Path, *, stream: bool = False, copy_from: Path | None = None) -> RecipeRun:
     """Run an already validated recipe, optionally staging from ``copy_from``."""
     return _execute(recipe, source, data_dir, stream, copy_from)
 
 
-def run_recipe_file(
-    path: Path,
-    *,
-    data_dir: Path,
-    cli: dict[str, object] | None = None,
-    stream: bool = False,
-) -> RecipeRun:
+def run_recipe_file(path: Path, *, data_dir: Path, cli: dict[str, object] | None = None, stream: bool = False) -> RecipeRun:
     """Validate ``path``, then stage, prepare the environment, and run its commands."""
     recipe, source = prepare_recipe(path, cli)
     return _execute(recipe, source, data_dir, stream, None)
@@ -116,13 +81,7 @@ def show_config(*, resolved: bool) -> dict[str, object]:
     return resolved_document(resolve_recipe(user=payload))
 
 
-def _execute(
-    recipe: Recipe,
-    source: Path,
-    data_dir: Path,
-    stream: bool,
-    copy_from: Path | None,
-) -> RecipeRun:
+def _execute(recipe: Recipe, source: Path, data_dir: Path, stream: bool, copy_from: Path | None) -> RecipeRun:
     name = recipe.sandbox.name or _generated_name()
     session = create_session(
         source=source,
@@ -150,11 +109,7 @@ def _execute(
         if recipe.environment.type == "venv" and ".venv/" not in excludes:
             excludes.append(".venv/")
         isolation = IsolationRequest(
-            backend=recipe.execution.backend,
-            network=recipe.execution.network,
-            memory_mb=recipe.execution.resources.memory_mb,
-            cpus=recipe.execution.resources.cpus,
-            image=recipe.execution.image,
+            backend=recipe.execution.backend, network=recipe.execution.network, memory_mb=recipe.execution.resources.memory_mb, cpus=recipe.execution.resources.cpus, image=recipe.execution.image
         )
         for command in recipe.execution.commands:
             if failed and recipe.execution.stop_on_error:
@@ -171,10 +126,7 @@ def _execute(
                 tracking_enabled=recipe.tracking.enabled,
                 isolation=isolation,
             )
-            status = _command_status(
-                report.execution.termination_reason,
-                report.execution.exit_code,
-            )
+            status = _command_status(report.execution.termination_reason, report.execution.exit_code)
             outcomes.append(CommandOutcome(command.id, status, report.execution.exit_code))
             if status != "completed":
                 failed = True
@@ -185,23 +137,13 @@ def _execute(
         _mark_failed(data_dir, session.name)
     destroyed = _cleanup(recipe, data_dir, session.name, failed)
     notice = VENV_NOTICE if recipe.environment.type in {"venv", "existing"} else ""
-    return RecipeRun(
-        session.name,
-        destroyed,
-        outcomes,
-        recipe.environment.type,
-        SECURITY_NOTICE,
-        notice,
-    )
+    return RecipeRun(session.name, destroyed, outcomes, recipe.environment.type, SECURITY_NOTICE, notice)
 
 
 def _prepare_environment(workspace: Path, recipe: Recipe) -> tuple[Path | None, Path | None]:
     """Return ``(PATH prefix, VIRTUAL_ENV directory)``."""
     if recipe.environment.type == "none":
-        write_environment_metadata(
-            workspace,
-            {"type": "none", "secure": False, "note": SECURITY_NOTICE},
-        )
+        write_environment_metadata(workspace, {"type": "none", "secure": False, "note": SECURITY_NOTICE})
         return None, None
     interpreter = ensure_interpreter(recipe.environment.python or "")
     if recipe.environment.type == "existing":
@@ -298,16 +240,7 @@ def _generated_name() -> str:
 
 
 def run_configured_command(
-    *,
-    source: Path,
-    name: str,
-    command: list[str],
-    data_dir: Path,
-    timeout_seconds: float,
-    python: str,
-    venv: bool,
-    stream: bool,
-    isolation: IsolationRequest | None = None,
+    *, source: Path, name: str, command: list[str], data_dir: Path, timeout_seconds: float, python: str, venv: bool, stream: bool, isolation: IsolationRequest | None = None
 ) -> Report:
     """Run one command with a selected interpreter or a new virtual environment."""
     interpreter = ensure_interpreter(python)
@@ -324,26 +257,9 @@ def run_configured_command(
             virtual = None
             note = VENV_NOTICE
             kind = "existing"
-        write_environment_metadata(
-            session.workspace,
-            {"type": kind, "python": str(interpreter), "secure": False, "note": note},
-        )
-        env = command_environment(
-            inherit=True,
-            values={},
-            unset=[],
-            path_prefix=prefix,
-            virtual_env=virtual,
-        )
-        return exec_session(
-            name=session.name,
-            command=command,
-            data_dir=data_dir,
-            timeout_seconds=timeout_seconds,
-            stream=stream,
-            env=env,
-            isolation=isolation,
-        )
+        write_environment_metadata(session.workspace, {"type": kind, "python": str(interpreter), "secure": False, "note": note})
+        env = command_environment(inherit=True, values={}, unset=[], path_prefix=prefix, virtual_env=virtual)
+        return exec_session(name=session.name, command=command, data_dir=data_dir, timeout_seconds=timeout_seconds, stream=stream, env=env, isolation=isolation)
     except Exception:
         _mark_failed(data_dir, session.name)
         raise

@@ -21,11 +21,7 @@ def _entry(path: str, **overrides: object) -> Entry:
 
 
 def _manifest(*entries: Entry, incomplete: bool = False) -> Manifest:
-    return Manifest(
-        entries={entry.path: entry for entry in entries},
-        incomplete=incomplete,
-        errors=["unreadable"] if incomplete else [],
-    )
+    return Manifest(entries={entry.path: entry for entry in entries}, incomplete=incomplete, errors=["unreadable"] if incomplete else [])
 
 
 def test_classifies_add_modify_delete_mode_link_and_type() -> None:

@@ -26,10 +26,7 @@ LOCAL_CAPABILITIES: dict[str, bool] = {
     "resource_limits": False,
 }
 
-LOCAL_NOTICE = (
-    "Workspace mode is not a security boundary. The command ran with your user "
-    "permissions and can read, write, and reach the network outside the workspace."
-)
+LOCAL_NOTICE = "Workspace mode is not a security boundary. The command ran with your user permissions and can read, write, and reach the network outside the workspace."
 
 RESTRICTED_CAPABILITIES: dict[str, bool] = {
     "workspace_separation": True,

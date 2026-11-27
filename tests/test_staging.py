@@ -32,13 +32,7 @@ def test_copy_preserves_files_modes_and_links_and_skips_excludes(tmp_path: Path)
     before_stat = (source / "src" / "app.py").stat()
     destination = tmp_path / "workspace"
 
-    staged = stage_copy(
-        source,
-        destination,
-        exclude=[".git/", "*.pyc"],
-        max_files=100,
-        max_size_mb=10,
-    )
+    staged = stage_copy(source, destination, exclude=[".git/", "*.pyc"], max_files=100, max_size_mb=10)
 
     copied = destination / "src" / "app.py"
     assert copied.read_bytes() == before

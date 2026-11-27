@@ -50,14 +50,7 @@ class ApplyResult:
 
 
 def apply_changes(
-    *,
-    name: str,
-    data_dir: Path,
-    include: list[str] | None = None,
-    select_all: bool = False,
-    allow_delete: bool = False,
-    allow_links: bool = False,
-    dry_run: bool = False,
+    *, name: str, data_dir: Path, include: list[str] | None = None, select_all: bool = False, allow_delete: bool = False, allow_links: bool = False, dry_run: bool = False
 ) -> ApplyResult:
     """Apply selected workspace changes that still match the source baseline."""
     patterns = list(include or [])
@@ -73,15 +66,7 @@ def apply_changes(
     current = build_manifest(session.workspace, exclude=[])
     changes = compare_manifests(baseline, current, DEFAULT_TRACKING_EXCLUDES)
     items = [
-        _plan(
-            session,
-            source_root,
-            source_baseline,
-            current,
-            change,
-            allow_delete=allow_delete,
-            allow_links=allow_links,
-        )
+        _plan(session, source_root, source_baseline, current, change, allow_delete=allow_delete, allow_links=allow_links)
         for change in changes.changes
         if _selected(change, baseline, current, patterns)
     ]
@@ -104,16 +89,7 @@ def _selected(change: Change, baseline: Manifest, current: Manifest, patterns: l
     return is_included(patterns, change.path, is_dir=is_dir)
 
 
-def _plan(
-    session: Session,
-    source_root: Path,
-    source_baseline: Manifest,
-    current: Manifest,
-    change: Change,
-    *,
-    allow_delete: bool,
-    allow_links: bool,
-) -> ApplyItem:
+def _plan(session: Session, source_root: Path, source_baseline: Manifest, current: Manifest, change: Change, *, allow_delete: bool, allow_links: bool) -> ApplyItem:
     try:
         destination = safe_join(source_root, change.path)
     except UsageError as exc:
@@ -125,13 +101,7 @@ def _plan(
         return _plan_delete(change.path, destination, original, allow_delete)
     if change.category in {"link_changed", "type_changed"}:
         if not allow_links:
-            return ApplyItem(
-                change.path,
-                "skip",
-                "link replacement needs --replace-links",
-                None,
-                None,
-            )
+            return ApplyItem(change.path, "skip", "link replacement needs --replace-links", None, None)
         if not _source_matches(destination, original):
             return _conflict(change.path, destination)
         return ApplyItem(change.path, "replace", "", _file_hash(destination), post_hash)
@@ -151,12 +121,7 @@ def _plan(
     return ApplyItem(change.path, "replace", "", pre_hash, post_hash)
 
 
-def _plan_delete(
-    path: str,
-    destination: Path,
-    original: Entry | None,
-    allow_delete: bool,
-) -> ApplyItem:
+def _plan_delete(path: str, destination: Path, original: Entry | None, allow_delete: bool) -> ApplyItem:
     if not allow_delete:
         return ApplyItem(path, "skip", "delete needs --delete", None, None)
     if not destination.exists() and not destination.is_symlink():
@@ -167,13 +132,7 @@ def _plan_delete(
 
 
 def _conflict(path: str, destination: Path) -> ApplyItem:
-    return ApplyItem(
-        path,
-        "conflict",
-        "source changed since the session was created",
-        _file_hash(destination),
-        None,
-    )
+    return ApplyItem(path, "conflict", "source changed since the session was created", _file_hash(destination), None)
 
 
 def _source_matches(path: Path, entry: Entry | None) -> bool:
@@ -202,22 +161,14 @@ def _same_bytes(source: Path, workspace: Path) -> bool:
     return _file_hash(source) == _file_hash(workspace)
 
 
-def _commit(
-    session: Session,
-    source_root: Path,
-    current: Manifest,
-    items: list[ApplyItem],
-) -> tuple[Path, bool, str]:
+def _commit(session: Session, source_root: Path, current: Manifest, items: list[ApplyItem]) -> tuple[Path, bool, str]:
     journal_dir = session.root / "applies" / new_id()
     backup_root = journal_dir / "backup"
     journal_dir.mkdir(parents=True)
     journal: dict[str, object] = {
         "atomic": False,
         "status": "started",
-        "note": (
-            "A multi-file apply is not atomic. Files already written are listed in "
-            "completed. Originals are in backup/."
-        ),
+        "note": ("A multi-file apply is not atomic. Files already written are listed in completed. Originals are in backup/."),
         "completed": [],
     }
     _write_journal(journal_dir, journal)
@@ -239,13 +190,7 @@ def _commit(
     return journal_dir, False, ""
 
 
-def _apply_one(
-    session: Session,
-    source_root: Path,
-    current: Manifest,
-    backup_root: Path,
-    item: ApplyItem,
-) -> None:
+def _apply_one(session: Session, source_root: Path, current: Manifest, backup_root: Path, item: ApplyItem) -> None:
     destination = safe_join(source_root, item.path)
     workspace_path = session.workspace / item.path
     if destination.exists() or destination.is_symlink():
@@ -279,20 +224,12 @@ def _backup(source: Path, destination: Path) -> None:
     shutil.copy2(source, destination, follow_symlinks=False)
 
 
-def _record(
-    store: SessionStore,
-    session: Session,
-    dry_run: bool,
-    outcome: str,
-    items: list[ApplyItem],
-) -> None:
+def _record(store: SessionStore, session: Session, dry_run: bool, outcome: str, items: list[ApplyItem]) -> None:
     store.record_apply(
         session,
         dry_run=dry_run,
         outcome=outcome,
-        selected=[
-            item.path for item in items if item.action in _WRITES or item.action == "conflict"
-        ],
+        selected=[item.path for item in items if item.action in _WRITES or item.action == "conflict"],
         conflicts=[item.path for item in items if item.action == "conflict"],
         detail=[
             {

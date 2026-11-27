@@ -52,11 +52,7 @@ def compare_manifests(before: Manifest, after: Manifest, exclude: list[str]) -> 
         category = _category(old, new)
         if category is not None:
             changes.append(Change(category, path))
-    return ChangeSet(
-        changes=changes,
-        incomplete=before.incomplete or after.incomplete,
-        errors=[*before.errors, *after.errors],
-    )
+    return ChangeSet(changes=changes, incomplete=before.incomplete or after.incomplete, errors=[*before.errors, *after.errors])
 
 
 def _category(old: Entry | None, new: Entry | None) -> str | None:

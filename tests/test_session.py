@@ -31,13 +31,7 @@ def test_run_stages_executes_and_leaves_the_source_untouched(tmp_path: Path) -> 
         command=[
             sys.executable,
             "-c",
-            (
-                "from pathlib import Path\n"
-                "Path('created.txt').write_text('new\\n')\n"
-                "Path('note.txt').write_text('two\\n')\n"
-                "Path('drop.txt').unlink()\n"
-                "import os; os.chmod('note.txt', 0o755)\n"
-            ),
+            ("from pathlib import Path\nPath('created.txt').write_text('new\\n')\nPath('note.txt').write_text('two\\n')\nPath('drop.txt').unlink()\nimport os; os.chmod('note.txt', 0o755)\n"),
         ],
         data_dir=data,
         timeout_seconds=30,
@@ -60,13 +54,7 @@ def test_run_stages_executes_and_leaves_the_source_untouched(tmp_path: Path) -> 
 
 def test_failed_command_leaves_an_inspectable_workspace(tmp_path: Path) -> None:
     source = _source(tmp_path)
-    report = run_once(
-        source=source,
-        name="fails",
-        command=[sys.executable, "-c", "raise SystemExit(7)"],
-        data_dir=tmp_path / "data",
-        timeout_seconds=30,
-    )
+    report = run_once(source=source, name="fails", command=[sys.executable, "-c", "raise SystemExit(7)"], data_dir=tmp_path / "data", timeout_seconds=30)
     assert report.execution.exit_code == 7
     assert report.session.workspace.is_dir()
     assert SessionStore(tmp_path / "data").get("fails").status == "failed"
@@ -85,8 +73,7 @@ def test_second_execution_is_refused_while_one_is_running(tmp_path: Path) -> Non
             command=[
                 sys.executable,
                 "-c",
-                "from pathlib import Path; Path('started').write_text('1'); "
-                + "import time; time.sleep(30)",
+                "from pathlib import Path; Path('started').write_text('1'); " + "import time; time.sleep(30)",
             ],
             data_dir=data,
             timeout_seconds=30,
@@ -102,12 +89,7 @@ def test_second_execution_is_refused_while_one_is_running(tmp_path: Path) -> Non
             raise AssertionError("the holding command did not start")
         time.sleep(0.05)
     with pytest.raises(SessionBusy):
-        exec_session(
-            name="held",
-            command=[sys.executable, "-c", "print('nope')"],
-            data_dir=data,
-            timeout_seconds=30,
-        )
+        exec_session(name="held", command=[sys.executable, "-c", "print('nope')"], data_dir=data, timeout_seconds=30)
     destroy_session(name="held", data_dir=data, force=True)
     worker.join(timeout=10)
     assert not worker.is_alive()
@@ -124,11 +106,5 @@ def test_symlink_outside_the_workspace_is_reported(tmp_path: Path) -> None:
     outside = tmp_path / "outside.txt"
     outside.write_text("nope\n")
     (source / "jump").symlink_to(outside)
-    report = run_once(
-        source=source,
-        name="links",
-        command=[sys.executable, "-c", "print('ok')"],
-        data_dir=tmp_path / "data",
-        timeout_seconds=30,
-    )
+    report = run_once(source=source, name="links", command=[sys.executable, "-c", "print('ok')"], data_dir=tmp_path / "data", timeout_seconds=30)
     assert report.outside_links == ["jump"]

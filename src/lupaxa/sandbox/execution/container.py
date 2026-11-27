@@ -23,12 +23,7 @@ def engine_available(engine: str) -> bool:
     binary = shutil.which(engine)
     if binary is None:
         return False
-    completed = subprocess.run(
-        [binary, "info"],
-        capture_output=True,
-        timeout=8,
-        check=False,
-    )
+    completed = subprocess.run([binary, "info"], capture_output=True, timeout=8, check=False)
     return completed.returncode == 0
 
 
@@ -36,26 +31,11 @@ def image_present(engine: str, image: str) -> bool:
     binary = shutil.which(engine)
     if binary is None:
         return False
-    completed = subprocess.run(
-        [binary, "image", "inspect", image],
-        capture_output=True,
-        timeout=8,
-        check=False,
-    )
+    completed = subprocess.run([binary, "image", "inspect", image], capture_output=True, timeout=8, check=False)
     return completed.returncode == 0
 
 
-def container_argv(
-    *,
-    engine: str,
-    image: str,
-    workspace: Path,
-    command: list[str],
-    network: str,
-    memory_mb: int | None,
-    cpus: float | None,
-    env: dict[str, str] | None,
-) -> list[str]:
+def container_argv(*, engine: str, image: str, workspace: Path, command: list[str], network: str, memory_mb: int | None, cpus: float | None, env: dict[str, str] | None) -> list[str]:
     """Build a ``run`` command. There is no pull and no privileged mode."""
     argv = [
         engine,
@@ -120,20 +100,9 @@ class ContainerBackend:
         if not image:
             raise UsageError("A container backend requires --image. Sandbox does not pull images.")
         if not image_present(self.engine, image):
-            raise UsageError(
-                f"Image {image} is not available locally. Sandbox does not pull container images."
-            )
+            raise UsageError(f"Image {image} is not available locally. Sandbox does not pull container images.")
         root = Path(workspace_root) if workspace_root is not None else Path(cwd)
-        wrapped = container_argv(
-            engine=self.engine,
-            image=image,
-            workspace=root,
-            command=list(argv),
-            network=self.request.network,
-            memory_mb=self.request.memory_mb,
-            cpus=self.request.cpus,
-            env=env,
-        )
+        wrapped = container_argv(engine=self.engine, image=image, workspace=root, command=list(argv), network=self.request.network, memory_mb=self.request.memory_mb, cpus=self.request.cpus, env=env)
         return LocalBackend(name=self.name).run(
             argv=wrapped,
             cwd=cwd,

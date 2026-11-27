@@ -27,36 +27,21 @@ def test_local_refuses_a_memory_limit() -> None:
 
 
 def test_missing_docker_does_not_fall_back(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        "lupaxa.sandbox.execution.registry.engine_available",
-        lambda engine: False,
-    )
+    monkeypatch.setattr("lupaxa.sandbox.execution.registry.engine_available", lambda engine: False)
     request = IsolationRequest(backend="docker", image="python:3.12-slim")
     with pytest.raises(UsageError, match="will not fall back"):
         open_backend(request)
 
 
 def test_restricted_refuses_resource_limits(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        "lupaxa.sandbox.execution.registry.restricted_available",
-        lambda: True,
-    )
+    monkeypatch.setattr("lupaxa.sandbox.execution.registry.restricted_available", lambda: True)
     request = IsolationRequest(backend="restricted", memory_mb=64)
     with pytest.raises(UsageError, match="cannot enforce"):
         open_backend(request)
 
 
 def test_container_command_does_not_pull_or_weaken(tmp_path: Path) -> None:
-    argv = container_argv(
-        engine="docker",
-        image="python:3.12-slim",
-        workspace=tmp_path,
-        command=["python", "-c", "print(1)"],
-        network="deny",
-        memory_mb=128,
-        cpus=0.5,
-        env={"BUILD_MODE": "testing"},
-    )
+    argv = container_argv(engine="docker", image="python:3.12-slim", workspace=tmp_path, command=["python", "-c", "print(1)"], network="deny", memory_mb=128, cpus=0.5, env={"BUILD_MODE": "testing"})
     assert "--pull" not in argv
     assert "--privileged" not in argv
     assert argv[argv.index("--network") + 1] == "none"
@@ -82,27 +67,13 @@ def test_restricted_blocks_a_write_outside_the_workspace(tmp_path: Path) -> None
     outside = tmp_path / "outside.txt"
     backend = open_backend(IsolationRequest(backend="restricted"))
     denied = backend.run(
-        argv=[sys.executable, "-c", f"open({str(outside)!r}, 'w').write('no')"],
-        cwd=workspace,
-        timeout_seconds=30,
-        grace_seconds=1,
-        env=None,
-        stdin_path=None,
-        stream=False,
-        workspace_root=workspace,
+        argv=[sys.executable, "-c", f"open({str(outside)!r}, 'w').write('no')"], cwd=workspace, timeout_seconds=30, grace_seconds=1, env=None, stdin_path=None, stream=False, workspace_root=workspace
     )
     assert denied.backend == "restricted"
     assert denied.exit_code not in (0, None)
     assert not outside.exists()
     allowed = backend.run(
-        argv=[sys.executable, "-c", "open('inside.txt', 'w').write('yes')"],
-        cwd=workspace,
-        timeout_seconds=30,
-        grace_seconds=1,
-        env=None,
-        stdin_path=None,
-        stream=False,
-        workspace_root=workspace,
+        argv=[sys.executable, "-c", "open('inside.txt', 'w').write('yes')"], cwd=workspace, timeout_seconds=30, grace_seconds=1, env=None, stdin_path=None, stream=False, workspace_root=workspace
     )
     assert allowed.exit_code == 0
     assert (workspace / "inside.txt").read_text() == "yes"
